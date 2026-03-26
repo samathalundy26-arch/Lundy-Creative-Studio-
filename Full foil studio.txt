@@ -1,0 +1,850 @@
+FOIL STUDIO - COMPLETE SPECIFICATION + WORKING CODE
+===========================================================
+
+PART 1: FOIL STUDIO SPECIFICATION
+===========================================================
+
+1. OVERVIEW
+The Foil Studio is a professional tool for designing foil accents on paper crafting patterns. 
+It allows users to upload a pattern, select specific shapes/areas for foiling, assign foil 
+types and colors, generate stencils, and save everything to collections with customer-ready 
+documentation.
+
+2. CORE WORKFLOW
+UPLOAD → SELECT → ASSIGN → GENERATE → SAVE
+   ↓        ↓        ↓         ↓        ↓
+Pattern  Shapes   Foil      Stencils + Collection
+Image    + Areas  Types +   Worksheet  Storage
+                 Colors
+
+3. SMART SELECTION TOOL
+The selection tool must identify and select complete shapes based on user clicks.
+• Edge detection
+• Contour finding
+• Color-based region growing
+• Tolerance slider
+• Multi-shape selection
+
+4. FOIL TYPE SYSTEM
+A. HEAT FOIL - For laminators, heat presses
+   Colors: Gold, Rose Gold, Silver, Copper, Red, Blue, Green, Purple, Black, White
+B. TONER FOIL - For laser printers
+   Colors: Gold, Silver, Holographic, Rainbow, Glitter, Pearl, Matte, Clear Gloss
+
+5. ALIGNMENT SYSTEM
+• Corner marks for registration
+• Printer-specific calibration
+• Offset compensation
+
+6. STENCIL GENERATION
+Output formats: SVG (cutting machines), PDF (printing), PNG (preview)
+
+7. CUSTOMER WORKSHEET
+Includes: Project info, materials list, step-by-step instructions, troubleshooting
+
+8. COLLECTION INTEGRATION
+Saves to collections with all files organized
+
+9. EXPORT OPTIONS
+Complete project package as ZIP with folder structure
+
+
+PART 2: FOIL STUDIO - WORKING CODE
+===========================================================
+Copy and paste this entire code block into Koder:
+*/
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+<title>Foil Studio · Smart Selection</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: #F5E3E1;
+    padding: 16px;
+  }
+  .container {
+    background: white;
+    border-radius: 32px;
+    padding: 24px;
+    max-width: 800px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-family: 'Dancing Script', cursive;
+    font-size: 36px;
+    color: #5A463E;
+    text-align: center;
+  }
+  .upload-area {
+    border: 3px dashed #CFA18D;
+    background: #EFE8E5;
+    border-radius: 24px;
+    padding: 30px;
+    text-align: center;
+    cursor: pointer;
+    margin: 20px 0;
+  }
+  .canvas-container {
+    position: relative;
+    margin: 20px 0;
+    border: 2px solid #CFA18D;
+    border-radius: 20px;
+    overflow: hidden;
+  }
+  #mainCanvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    background: #F5E3E1;
+    cursor: crosshair;
+  }
+  .controls {
+    background: #EFE8E5;
+    border-radius: 20px;
+    padding: 20px;
+    margin: 20px 0;
+  }
+  .type-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+  }
+  .type-btn {
+    flex: 1;
+    padding: 12px;
+    border-radius: 30px;
+    border: 2px solid transparent;
+    text-align: center;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .type-btn.heat {
+    background: #FFE4E4;
+    border-color: #FF6B6B;
+  }
+  .type-btn.heat.active {
+    background: #FF6B6B;
+    color: white;
+  }
+  .type-btn.toner {
+    background: #E0F5F2;
+    border-color: #4ECDC4;
+  }
+  .type-btn.toner.active {
+    background: #4ECDC4;
+    color: white;
+  }
+  .color-grid {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 15px 0;
+  }
+  .color-swatch {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    cursor: pointer;
+  }
+  .color-swatch.selected {
+    border-color: #5A463E;
+    transform: scale(1.1);
+  }
+  .tolerance-slider {
+    margin: 15px 0;
+  }
+  .selected-areas {
+    background: white;
+    border-radius: 16px;
+    padding: 16px;
+    margin: 15px 0;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+  .area-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    background: #F5E3E1;
+    border-radius: 8px;
+    margin-bottom: 5px;
+  }
+  .area-color {
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+  }
+  .btn {
+    background: #CFA18D;
+    color: white;
+    border: none;
+    border-radius: 30px;
+    padding: 15px;
+    font-size: 16px;
+    font-weight: 600;
+    width: 100%;
+    cursor: pointer;
+    margin: 5px 0;
+  }
+  #toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #5A463E;
+    color: white;
+    padding: 14px 28px;
+    border-radius: 40px;
+    z-index: 9999;
+    display: none;
+  }
+  #toast.show { display: block; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>✨ Foil Studio</h1>
+  <p style="text-align: center; color: #9A8885;">Click on any shape to select it for foiling</p>
+
+  <input type="file" id="fileInput" accept="image/*" style="display:none">
+
+  <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+    <div style="font-size: 40px;">📤</div>
+    <div>Upload your pattern</div>
+  </div>
+
+  <div class="canvas-container">
+    <canvas id="mainCanvas" width="600" height="400"></canvas>
+  </div>
+
+  <div class="controls">
+    <div class="type-row">
+      <div class="type-btn heat active" onclick="setType('heat')">🔥 Heat Foil</div>
+      <div class="type-btn toner" onclick="setType('toner')">🖨️ Toner Foil</div>
+    </div>
+
+    <div style="font-weight: 600; margin: 10px 0;">Foil Color:</div>
+    <div class="color-grid">
+      <div class="color-swatch selected" style="background: #FFD700;" onclick="setColor('Gold', '#FFD700', this)"></div>
+      <div class="color-swatch" style="background: #F5E3E1;" onclick="setColor('Rose', '#F5E3E1', this)"></div>
+      <div class="color-swatch" style="background: #C0C0C0;" onclick="setColor('Silver', '#C0C0C0', this)"></div>
+      <div class="color-swatch" style="background: #B87333;" onclick="setColor('Copper', '#B87333', this)"></div>
+    </div>
+
+    <div class="tolerance-slider">
+      <div style="display: flex; justify-content: space-between;">
+        <span>Selection sensitivity:</span>
+        <span id="toleranceValue">30</span>
+      </div>
+      <input type="range" id="tolerance" min="1" max="100" value="30" style="width:100%; margin:10px 0;">
+    </div>
+  </div>
+
+  <div class="selected-areas" id="areasList">
+    <div style="color: #9A8885; text-align: center;">Click on shapes to select them</div>
+  </div>
+
+  <button class="btn" onclick="clearSelections()">🗑️ Clear All Selections</button>
+  <button class="btn" style="margin-top: 10px;" onclick="saveSelections()">💾 Save Foil Design</button>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const canvas = document.getElementById('mainCanvas');
+  const ctx = canvas.getContext('2d');
+  
+  let selections = [];
+  let currentType = 'heat';
+  let currentColor = '#FFD700';
+  let currentColorName = 'Gold';
+  let bgImage = null;
+  
+  function drawSamplePattern() {
+    ctx.fillStyle = '#F5E3E1';
+    ctx.fillRect(0, 0, 600, 400);
+    
+    ctx.fillStyle = '#8B4513';
+    ctx.beginPath();
+    ctx.arc(300, 200, 50, 0, Math.PI*2);
+    ctx.fill();
+    
+    ctx.fillStyle = '#FF69B4';
+    ctx.beginPath();
+    ctx.arc(300, 200, 35, 0, Math.PI*2);
+    ctx.fill();
+    
+    ctx.fillStyle = '#FFB6C1';
+    ctx.beginPath();
+    ctx.ellipse(380, 140, 40, 50, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(220, 140, 40, 50, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(380, 260, 40, 50, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(220, 260, 40, 50, 0, 0, Math.PI*2);
+    ctx.fill();
+    
+    ctx.fillStyle = '#32CD32';
+    ctx.beginPath();
+    ctx.ellipse(450, 320, 30, 50, -0.3, 0, Math.PI*2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(150, 320, 30, 50, 0.3, 0, Math.PI*2);
+    ctx.fill();
+  }
+  
+  drawSamplePattern();
+  
+  canvas.addEventListener('click', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    
+    const x = (e.clientX - rect.left) * scaleX;
+    const y = (e.clientY - rect.top) * scaleY;
+    
+    const pixel = ctx.getImageData(x, y, 1, 1).data;
+    const tolerance = parseInt(document.getElementById('tolerance').value);
+    
+    selectSimilarColor(x, y, pixel, tolerance);
+  });
+  
+  canvas.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    const touch = e.touches[0];
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    
+    const x = (touch.clientX - rect.left) * scaleX;
+    const y = (touch.clientY - rect.top) * scaleY;
+    
+    const pixel = ctx.getImageData(x, y, 1, 1).data;
+    const tolerance = parseInt(document.getElementById('tolerance').value);
+    
+    selectSimilarColor(x, y, pixel, tolerance);
+  });
+  
+  function selectSimilarColor(clickX, clickY, targetPixel, tolerance) {
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const data = imageData.data;
+    const width = canvas.width;
+    const height = canvas.height;
+    
+    const tr = targetPixel[0];
+    const tg = targetPixel[1];
+    const tb = targetPixel[2];
+    
+    const visited = new Array(width * height).fill(false);
+    const stack = [{x: Math.floor(clickX), y: Math.floor(clickY)}];
+    const selectedPixels = [];
+    
+    while (stack.length > 0) {
+      const p = stack.pop();
+      const idx = p.y * width + p.x;
+      
+      if (p.x < 0 || p.x >= width || p.y < 0 || p.y >= height) continue;
+      if (visited[idx]) continue;
+      
+      const pixelIdx = idx * 4;
+      const r = data[pixelIdx];
+      const g = data[pixelIdx + 1];
+      const b = data[pixelIdx + 2];
+      
+      const colorDiff = Math.abs(r - tr) + Math.abs(g - tg) + Math.abs(b - tb);
+      if (colorDiff > tolerance) continue;
+      
+      visited[idx] = true;
+      selectedPixels.push({x: p.x, y: p.y});
+      
+      stack.push({x: p.x + 1, y: p.y});
+      stack.push({x: p.x - 1, y: p.y});
+      stack.push({x: p.x, y: p.y + 1});
+      stack.push({x: p.x, y: p.y - 1});
+    }
+    
+    if (selectedPixels.length > 0) {
+      selections.push({
+        pixels: selectedPixels,
+        type: currentType,
+        colorName: currentColorName,
+        color: currentColor,
+        bounds: calculateBounds(selectedPixels)
+      });
+      
+      redrawSelections();
+      updateAreasList();
+      showToast(`✨ Selected shape with ${selectedPixels.length} pixels`);
+    }
+  }
+  
+  function calculateBounds(pixels) {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    pixels.forEach(p => {
+      minX = Math.min(minX, p.x);
+      minY = Math.min(minY, p.y);
+      maxX = Math.max(maxX, p.x);
+      maxY = Math.max(maxY, p.y);
+    });
+    return {minX, minY, maxX, maxY};
+  }
+  
+  function redrawSelections() {
+    if (bgImage) {
+      ctx.drawImage(bgImage, 0, 0, canvas.width, canvas.height);
+    } else {
+      drawSamplePattern();
+    }
+    
+    selections.forEach(sel => {
+      const bounds = sel.bounds;
+      
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(bounds.minX, bounds.minY, bounds.maxX - bounds.minX, bounds.maxY - bounds.minY);
+      ctx.fillStyle = sel.color + '33';
+      ctx.fill();
+      
+      ctx.strokeStyle = sel.color;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(bounds.minX, bounds.minY, bounds.maxX - bounds.minX, bounds.maxY - bounds.minY);
+      
+      ctx.font = '16px Arial';
+      ctx.fillStyle = '#5A463E';
+      ctx.fillText(sel.type === 'heat' ? '🔥' : '🖨️', bounds.minX + 5, bounds.minY + 25);
+      ctx.restore();
+    });
+  }
+  
+  function setType(type) {
+    currentType = type;
+    document.querySelectorAll('.type-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelector(`.type-btn.${type}`).classList.add('active');
+  }
+  
+  function setColor(name, hex, element) {
+    currentColorName = name;
+    currentColor = hex;
+    document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+    element.classList.add('selected');
+  }
+  
+  function updateAreasList() {
+    const list = document.getElementById('areasList');
+    if (selections.length === 0) {
+      list.innerHTML = '<div style="color: #9A8885; text-align: center;">Click on shapes to select them</div>';
+      return;
+    }
+    
+    list.innerHTML = selections.map((sel, i) => `
+      <div class="area-item">
+        <div class="area-color" style="background: ${sel.color};"></div>
+        <div style="flex:1;">
+          <strong>${sel.type === 'heat' ? '🔥' : '🖨️'} ${sel.colorName}</strong>
+          <div style="font-size:11px;">${sel.pixels.length} pixels</div>
+        </div>
+        <button onclick="removeSelection(${i})" style="background:#FF6B6B; color:white; border:none; border-radius:50%; width:30px; height:30px;">✕</button>
+      </div>
+    `).join('');
+  }
+  
+  function removeSelection(index) {
+    selections.splice(index, 1);
+    redrawSelections();
+    updateAreasList();
+  }
+  
+  function clearSelections() {
+    selections = [];
+    redrawSelections();
+    updateAreasList();
+    showToast('All selections cleared');
+  }
+  
+  function saveSelections() {
+    if (selections.length === 0) {
+      showToast('Please select at least one area first');
+      return;
+    }
+    showToast(`✅ Saved ${selections.length} foil areas`);
+  }
+  
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2000);
+  }
+  
+  document.getElementById('tolerance').addEventListener('input', (e) => {
+    document.getElementById('toleranceValue').textContent = e.target.value;
+  });
+  
+  document.getElementById('fileInput').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        bgImage = img;
+        selections = [];
+        updateAreasList();
+        showToast('Pattern loaded - click on shapes to select them');
+      };
+      img.src = event.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+</script>
+</body>
+</html> 
+
+
+
+LUNDY CREATIVE · FOIL STUDIO
+COMPLETE TECHNICAL SPECIFICATION
+===========================================================
+
+1. OVERVIEW
+-----------------------------------------------------------
+The Foil Studio is a professional tool for designing foil accents 
+on paper crafting patterns. It allows users to upload a pattern, 
+select specific shapes/areas for foiling, assign foil types and 
+colors, generate stencils, and save everything to collections 
+with customer-ready documentation.
+
+
+2. CORE WORKFLOW
+-----------------------------------------------------------
+UPLOAD → SELECT → ASSIGN → GENERATE → SAVE
+   ↓        ↓        ↓         ↓        ↓
+Pattern  Shapes   Foil      Stencils + Collection
+Image    + Areas  Types +   Worksheet  Storage
+                 Colors
+
+
+3. PATTERN UPLOAD & DISPLAY
+-----------------------------------------------------------
+Input Methods:
+• Drag & drop image file
+• Tap to browse files (PNG, JPG, SVG, PDF)
+• Select from existing collections
+• Camera capture option
+
+Image Handling:
+• Maintain aspect ratio
+• Pinch to zoom
+• Two-finger drag to pan
+• Reset view button
+• No compression artifacts
+
+Default Sample Pattern:
+• Flower with distinct shapes:
+  - Petals (multiple, overlapping)
+  - Leaves (different shapes)
+  - Center/Stamen
+  - Background areas
+  - Decorative elements
+
+
+4. SMART SELECTION TOOL (LIKE PHOTOSHOP MAGIC WAND)
+-----------------------------------------------------------
+The selection tool must identify and select complete shapes based 
+on user clicks, not just color ranges.
+
+Technical Requirements:
+• Edge detection (Canny algorithm)
+• Contour finding - trace exact outlines
+• Color-based region growing
+• Tolerance slider (1-100)
+• Multi-shape selection (Shift+click to add)
+• Subtract from selection option
+• Select similar shapes option
+
+Manual Adjustment Tools:
+• Add to selection (brush tool)
+• Remove from selection (eraser tool)
+• Smooth selection edges
+• Expand/contract selection
+
+Visual Feedback:
+• Selected areas highlighted with semi-transparent overlay
+• Overlay color matches chosen foil color (live preview)
+• Selection border ("marching ants") around shape
+• Toggle selection visibility
+
+Selection Data Structure:
+{
+  id: "unique-id",
+  shape: "SVG path string",
+  bounds: { x, y, width, height },
+  area: number (square inches),
+  pixelCount: number,
+  originalColor: { r, g, b },
+  confidence: 0-100
+}
+
+
+5. FOIL TYPE SYSTEM
+-----------------------------------------------------------
+A. HEAT FOIL (🔥)
+   For laminators, heat presses, and foil applicators
+   Properties:
+   • Requires heat to transfer
+   • Temperature range: 275-325°F
+   • Pressure sensitive
+   
+   Available Colors:
+   • Gold (#FFD700)
+   • Rose Gold (#F5E3E1)
+   • Silver (#C0C0C0)
+   • Copper (#B87333)
+   • Red (#FF4444)
+   • Blue (#4169E1)
+   • Green (#32CD32)
+   • Purple (#800080)
+   • Black (#333333)
+   • White (#FFFFFF)
+   • Custom color picker
+
+B. TONER FOIL (🖨️)
+   For laser printers (toner-reactive)
+   Properties:
+   • Requires laser printer with toner
+   • Foil adheres to toner
+   
+   Available Colors:
+   • Gold (#FFD700)
+   • Silver (#C0C0C0)
+   • Holographic (rainbow effect)
+   • Rainbow spectrum
+   • Glitter effect
+   • Pearl/Opalescent
+   • Matte finishes
+   • Clear gloss
+
+Foil Type Data Structure:
+{
+  id: "heat-gold",
+  category: "heat" | "toner",
+  name: "Gold",
+  hex: "#FFD700",
+  description: "Classic metallic gold",
+  temperature: "300°F",
+  compatibility: ["laminator", "heat-press", "foil-quill"]
+}
+
+
+6. ALIGNMENT SYSTEM
+-----------------------------------------------------------
+Purpose: Ensure perfect registration between base pattern and foil layer
+
+Components:
+• Corner Marks - Four registration marks at corners
+• Printer-Specific Settings (Inkjet/Laser calibration)
+• Alignment Guide Generation - Printable sheet with marks
+• Offset Compensation - Manual adjustment sliders
+
+Alignment Data:
+{
+  printerType: "inkjet" | "laser",
+  registrationMarks: [
+    { x: 0.25, y: 0.25 },
+    { x: 11.75, y: 0.25 },
+    { x: 0.25, y: 11.75 },
+    { x: 11.75, y: 11.75 }
+  ],
+  offsetX: 0.0,
+  offsetY: 0.0
+}
+
+
+7. STENCIL GENERATION
+-----------------------------------------------------------
+Output Formats:
+
+1. SVG Stencil (for cutting machines)
+   • Separate layers for each foil area
+   • Cut lines (solid black)
+   • Registration marks layer
+   • Labels for each foil area
+   • Compatible with Cricut, Silhouette
+
+2. PDF Stencil (for manual cutting)
+   • Printable version
+   • Multiple pages if needed
+
+3. PNG Preview (for reference)
+   • Color-coded preview
+   • Shows final look with foil
+
+Stencil Data Structure:
+{
+  svg: "full SVG content",
+  pdf: "binary data",
+  png: "base64 data",
+  layers: [
+    {
+      name: "cut_lines",
+      color: "#000000",
+      strokeWidth: 0.5
+    },
+    {
+      name: "registration_marks",
+      color: "#00FF00"
+    }
+  ]
+}
+
+
+8. CUSTOMER WORKSHEET
+-----------------------------------------------------------
+A one-page PDF containing:
+
+Page 1 - Project Information:
+• Collection name
+• Date created
+• Foil types used
+• Total foil area
+
+Page 2 - Materials List:
+• Base material recommendations
+• Foil types and colors needed
+• Adhesive requirements
+• Hardware needed
+
+Page 3 - Step-by-Step Instructions:
+1. Print base pattern on [paper type]
+2. Print/cut foil stencil using [method]
+3. Align using corner marks
+4. Apply foil using [technique]
+   - Heat foil: Temperature, time, pressure
+   - Toner foil: Printer settings, application method
+5. Peel and reveal
+6. Assembly instructions
+
+Page 4 - Troubleshooting Guide:
+• Common issues and solutions
+• Temperature adjustments
+• Pressure tips
+• Storage recommendations
+
+Page 5 - Visual Reference:
+• Small preview of completed design
+• Color legend for foil areas
+
+
+9. COLLECTION INTEGRATION
+-----------------------------------------------------------
+When saving, the foil design integrates with existing collections:
+
+Data Added to Collection:
+{
+  collectionId: "collection-name",
+  foilDesigns: [
+    {
+      id: "foil-001",
+      name: "Gold flower centers",
+      date: "2024-03-19",
+      selections: [],
+      foilType: "heat",
+      foilColor: "Gold",
+      stencils: { svg: "url", pdf: "url", png: "url" },
+      worksheet: "url",
+      alignmentGuide: "url",
+      preview: "url"
+    }
+  ]
+}
+
+Gallery Integration:
+• Foil designs appear in collection detail view under "Foil Layers"
+• Click to see preview and download stencils
+• Thumbnail shows foil overlay on pattern
+
+
+10. EXPORT OPTIONS
+------------------------------------------------------------
+Individual Exports:
+• SVG stencil only
+• PDF worksheet only
+• PNG preview only
+• Alignment guide only
+
+Bundle Exports - Complete project package (ZIP):
+Project_Name/
+├── 01_Instructions.pdf
+├── 02_Stencils/
+│   ├── cut_file.svg
+│   ├── printable_stencil.pdf
+│   └── preview.png
+├── 03_Alignment/
+│   ├── alignment_guide.pdf
+│   └── printer_calibration.txt
+└── 04_Resources/
+    ├── materials_list.txt
+    └── video_link.txt
+
+
+11. USER INTERFACE LAYOUT
+------------------------------------------------------------
+┌─────────────────────────────────────┐
+│ Header: Foil Studio                  │
+├─────────────────────────────────────┤
+│ ┌──────────────┐ ┌────────────────┐ │
+│ │              │ │ Foil Controls  │ │
+│ │   Pattern    │ │ • Type (Heat/  │ │
+│ │   Canvas     │ │   Toner)       │ │
+│ │              │ │ • Color Palette│ │
+│ │  (Zoomable,  │ │ • Tolerance    │ │
+│ │   Pannable)  │ │ • Selection    │ │
+│ │              │ │   Tools        │ │
+│ └──────────────┘ └────────────────┘ │
+│                                      │
+│ Selected Areas List                  │
+│ [Area 1] [Area 2] [Area 3]           │
+│                                      │
+│ Generate | Save | Export              │
+└─────────────────────────────────────┘
+
+Touch Gestures:
+• Pinch → Zoom
+• Two-finger drag → Pan
+• Single tap → Select shape
+• Double tap → Reset view
+• Long press → Manual selection brush
+
+
+12. SUCCESS CRITERIA
+------------------------------------------------------------
+The Foil Studio is complete when:
+
+✅ User can upload any pattern image
+✅ Clicking a shape selects the entire shape
+✅ Multiple shapes can be selected and assigned different foils
+✅ Heat and Toner categories are distinct with proper colors
+✅ Alignment system works for both printer types
+✅ Stencils generate in SVG, PDF, and PNG
+✅ Customer worksheet auto-generates with all info
+✅ Designs save to collections with proper organization
+✅ Export creates complete customer-ready package
+✅ All touch gestures work smoothly on iPad

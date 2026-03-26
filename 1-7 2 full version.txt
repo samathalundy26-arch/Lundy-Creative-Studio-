@@ -1,0 +1,714 @@
+Full system links 
+
+
+
+LUNDY CREATIVE STUDIO DESIGNER
+
+COMPLETE TECHNICAL SPECIFICATION
+
+---
+
+1. OVERVIEW & ARCHITECTURE
+
+1.1 App Purpose
+
+A dyslexia-friendly, highly visual creative studio management system for paper product designers. The app organizes creative work through color-coding, visual anchors, and large tap targets rather than dense text. Every section is deeply customizable, allowing the user to match the interface to the specific project they're working on.
+
+1.2 Core Design Principles
+
+· Visual First: Images, color dots, and thumbnails replace text-heavy lists
+· Dyslexia-Friendly: Color-coding for memory recognition, large touch targets (minimum 44px), consistent visual anchors
+· Deep Customization: Every element can be recolored, moved, or removed in Edit Mode
+· Two Ways to Work: Guided setup for organization OR freeform canvas for experienced users
+· Connected System: All sections link together—inspiration feeds projects, projects feed collections, collections feed mockups
+· Brand Aesthetic: Clean, elegant, professional. Blush pink foundation (#F5E3E1) with rose gold accents (#CFA18D). No emojis. Sophisticated typography (Montserrat, Dancing Script for logo)
+
+1.3 Color Palette
+
+Name Hex Code Usage
+Blush Pink #F5E3E1 Primary background
+Rose Gold #CFA18D Primary accent, buttons, active states
+Warm Cream #EFE8E5 Secondary backgrounds, card backgrounds
+Dark Brown #5A463E Text, secondary buttons
+Muted Taupe #9A8885 Secondary text, hints
+Soft White #FFFFFF Card backgrounds, modal backgrounds
+Near Black #333333 Body text
+
+1.4 Typography
+
+Font Usage
+Montserrat (300-700) Body text, buttons, labels
+Dancing Script (400-700) Logo, section titles
+
+1.5 Navigation Structure
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  HEADER (fixed, sticky)                                      │
+│  ┌─────────────────────────┐  ┌──────────────────────────┐  │
+│  │ Logo (Dancing Script)   │  │ Edit Mode Toggle (right) │  │
+│  │ "Lundy Creative"        │  │ "✎ EDIT MODE OFF"        │  │
+│  │ "STUDIO DESIGNER" (sub) │  │                          │  │
+│  └─────────────────────────┘  └──────────────────────────┘  │
+├─────────────────────────────────────────────────────────────┤
+│  NAVIGATION TABS (under header)                              │
+│  ┌──────────┬────────┬────────────┬────────┬──────────────┐ │
+│  │ MY       │ STUDIO │ INSPIRATION│ FOIL   │ PURSE MAKER  │ │
+│  │ COLLECT. │        │            │        │              │ │
+│  └──────────┴────────┴────────────┴────────┴──────────────┘ │
+├─────────────────────────────────────────────────────────────┤
+│  ACTIVE SECTION CONTENT (changes based on selected tab)      │
+└─────────────────────────────────────────────────────────────┘
+```
+
+---
+
+2. SECTION 1: MY COLLECTIONS (GALLERY)
+
+2.1 Purpose
+
+Main dashboard displaying all paper pad collections as visual cards. Acts as the entry point to collection detail views.
+
+2.2 Layout
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  ALL PAPER PAD COLLECTIONS                    [+ NEW]        │
+├─────────────────────────────────────────────────────────────┤
+│  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────┐  │
+│  │                 │  │                 │  │             │  │
+│  │  [Pattern      │  │  [Pattern      │  │  [Pattern   │  │
+│  │   Thumbnail]   │  │   Thumbnail]   │  │  Thumbnail] │  │
+│  │                 │  │                 │  │             │  │
+│  │  Collection    │  │  Collection    │  │  Collection │  │
+│  │  Name          │  │  Name          │  │  Name       │  │
+│  │  ● ● ● ●       │  │  ● ● ● ●       │  │  ● ● ● ●    │  │
+│  │  29 items      │  │  28 items      │  │  22 items   │  │
+│  │  #floral       │  │  #bold         │  │  #summer    │  │
+│  └─────────────────┘  └─────────────────┘  └─────────────┘  │
+└─────────────────────────────────────────────────────────────┘
+```
+
+2.3 Collection Card Components
+
+Element Description Data Source
+Thumbnail Pattern image or gradient representing collection From collection.pattern or generated
+Status Badge "In Progress", "New", "Completed" collection.status
+Collection Name Text collection.name
+Color Dots 4-6 dots showing actual palette collection.colors array
+Item Count Number of items collection.items
+Tags #floral, #bold, etc. collection.tags
+
+2.4 Empty State
+
+· Displayed when collections array is empty
+· Shows: ✨ emoji, "No collections yet", "Go to STUDIO and generate your first collection!"
+
+2.5 Interactions
+
+Action Result
+Tap collection card Opens Detail View for that collection
+Tap [+ NEW] Opens New Collection modal (not yet implemented)
+Edit Mode ON X appears on each card, tap to delete
+
+2.6 Data Structure
+
+```javascript
+collection = {
+  id: number,
+  name: string,
+  items: number,
+  colors: array of hex strings,
+  status: "In Progress" | "New" | "Completed",
+  pattern: string (gradient or image URL),
+  tags: array of strings,
+  sections: object (stickers, ephemera, papers, etc.)
+}
+```
+
+---
+
+3. SECTION 2: STUDIO (AI GENERATOR)
+
+3.1 Purpose
+
+Generate new paper pad collections using templates and inspiration images.
+
+3.2 Layout
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────┐  │
+│  │ 📋 Templates    │  │ ✨ Generate     │  │ 🖼️ Mockups  │  │
+│  │                 │  │                 │  │             │  │
+│  │ Standard 6+2+3  │  │ ┌─────────────┐ │  │ ┌─────┐     │  │
+│  │ 6 papers,       │  │ │ Drop        │ │  │ │Journal│   │  │
+│  │ 2 stickers,     │  │ │ inspiration │ │  │ └─────┘     │  │
+│  │ 3 ephemera      │  │ │ here        │ │  │ ┌─────┐     │  │
+│  │                 │  │ └─────────────┘ │  │ │ Tote │     │  │
+│  │ Deluxe 12+4+6   │  │                 │  │ └─────┘     │  │
+│  │ 12 papers,      │  │ [GENERATE]      │  │             │  │
+│  │ 4 stickers,     │  │                 │  │             │  │
+│  │ 6 ephemera      │  │                 │  │             │  │
+│  └─────────────────┘  └─────────────────┘  └─────────────┘  │
+└─────────────────────────────────────────────────────────────┘
+```
+
+3.3 Template Library (Left Panel)
+
+· Template Card: Displays template name and component breakdown
+· Selection: Click to select, border changes to rose gold, background to white
+· Templates Available:
+  · Standard 6+2+3
+  · Deluxe 12+4+6
+  · (More can be added)
+
+3.4 Generation Hub (Center Panel)
+
+· Drop Zone: 3px dashed rose gold border, cream background
+  · Tap to upload images
+  · Drag & drop from other apps
+· Generate Button: Rose gold background, white text
+  · Click triggers generation process
+  · Shows toast "✨ Generating collection..."
+  · After 1.5s, creates new collection and adds to gallery
+
+3.5 Mockup Gallery (Right Panel)
+
+· Displays placeholder mockups (Journal, Tote)
+· Placeholder cards with cream background
+· Future: Full mockup selection with drag-to-place
+
+3.6 Data Flow
+
+```
+User selects template → User drops inspiration → Click GENERATE
+        ↓
+Create collection object with default colors and items
+        ↓
+Add to collections array
+        ↓
+Render gallery with new card
+        ↓
+Show toast confirmation
+```
+
+---
+
+4. SECTION 3: INSPIRATION BOARD
+
+4.1 Purpose
+
+Collect and organize visual inspiration from anywhere. Drag images from browser, organize into color-coded folders.
+
+4.2 Layout
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  ┌─────────────────────────────────┐  ┌──────────────────┐  │
+│  │                                 │  │ 📁 Folders       │  │
+│  │         WHITEBOARD              │  │                  │  │
+│  │  (Drag images anywhere)         │  │ 🟩 Pink & Green  │  │
+│  │                                 │  │    12 images     │  │
+│  │  [🌸]  [🌿]  [🌻]               │  │                  │  │
+│  │                                 │  │ 🟥 Red & White   │  │
+│  │  [🦋]  [⭐]  [🌺]               │  │    8 images      │  │
+│  │                                 │  │                  │  │
+│  │                                 │  │ 🟫 Vintage       │  │
+│  │                                 │  │    15 images     │  │
+│  │                                 │  │                  │  │
+│  │                                 │  │ [+ New Folder]   │  │
+│  └─────────────────────────────────┘  └──────────────────┘  │
+└─────────────────────────────────────────────────────────────┘
+```
+
+4.3 Whiteboard (Left Side)
+
+· Background: Grid pattern (40px spacing, blush pink lines)
+· Drag & Drop: Images can be dragged from Safari/Pinterest directly
+· Click to add: Shows toast with instruction
+· Scrollable: Pan in all directions (touch drag)
+
+4.4 Folders Panel (Right Side)
+
+· Folder Item:
+  · Color swatch (16px square)
+  · Folder name
+  · Image count
+· Active State: Background changes to #F5E3E1 when selected
+· New Folder Button: Cream background, dashed border
+
+4.5 Folder Data Structure
+
+```javascript
+folder = {
+  id: number,
+  name: string,
+  color: hex string,
+  count: number,
+  images: array of image URLs
+}
+```
+
+4.6 Interactions
+
+Action Result
+Tap folder Selects folder, highlights
+Tap New Folder Opens modal (not yet implemented)
+Drag image to whiteboard Adds image to board
+Drag image to folder Adds image to that folder
+Edit Mode ON X appears on folders to delete
+
+---
+
+5. SECTION 4: FOIL STUDIO
+
+5.1 Purpose
+
+Design foil accents for paper collections. Supports two distinct foil types: Heat Foil and Toner Foil.
+
+5.2 Layout
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  ┌─────────────────────────┐  ┌─────────────────────────┐   │
+│  │ 🔥 HEAT FOIL            │  │ 🖨️ TONER FOIL          │   │
+│  │ For laminators &        │  │ For laser printers     │   │
+│  │ heat presses            │  │                         │   │
+│  │                         │  │                         │   │
+│  │ ● Gold      ● Rose      │  │ ● Gold      ● Silver   │   │
+│  │ ● Silver    ● Copper    │  │ ● Holo      ● Rainbow  │   │
+│  │                         │  │                         │   │
+│  │ [+ Add Color]           │  │ [+ Add Color]          │   │
+│  └─────────────────────────┘  └─────────────────────────┘   │
+│                                                              │
+│              [✨ GENERATE FOIL MASK]                         │
+└─────────────────────────────────────────────────────────────┘
+```
+
+5.3 Foil Type Cards
+
+· Heat Foil Card: Red border (#FF6B6B)
+· Toner Foil Card: Teal border (#4ECDC4)
+· Each has 4 default colors in grid layout
+· Color swatches: 100% width, aspect ratio 1:1, border radius 16px
+
+5.4 Color Selection
+
+Action Result
+Tap color swatch Selects color, adds selected border (#5A463E), scales slightly
+Tap Add Color Opens prompt (not yet implemented)
+
+5.5 Current Selection Storage
+
+```javascript
+let currentFoilType = 'heat'; // or 'toner'
+let currentFoilColor = 'Gold';
+```
+
+5.6 Generate Foil Mask Button
+
+· Rose gold background
+· Shows toast "✨ Foil mask generated"
+· (Future: Actual mask generation)
+
+5.7 Foil to Collection Connection
+
+· Foil masks will be saved to selected collection's "Foil Layers" section
+· Color selected determines foil color in preview
+
+---
+
+6. SECTION 5: PURSE MAKER
+
+6.1 Purpose
+
+Generate complete sewing templates for purses from measurements. Creates cut lines, score lines, and seam allowance guides.
+
+6.2 Layout
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  🧵 Purse Template Maker                                     │
+│                                                              │
+│  ┌─────────────────────────────────────────────────────┐    │
+│  │ 📸 Tap to upload purse photo                        │    │
+│  └─────────────────────────────────────────────────────┘    │
+│                                                              │
+│  ┌─────────────────────┐  ┌─────────────────────┐           │
+│  │ Front Width (in)    │  │ Front Height (in)   │           │
+│  │ [10]                │  │ [8]                 │           │
+│  └─────────────────────┘  └─────────────────────┘           │
+│  ┌─────────────────────┐  ┌─────────────────────┐           │
+│  │ Side Depth (in)     │  │ Bottom Depth (in)   │           │
+│  │ [3.5]               │  │ [3.5]               │           │
+│  └─────────────────────┘  └─────────────────────┘           │
+│                                                              │
+│              [✨ GENERATE PURSE TEMPLATE]                    │
+│                                                              │
+│  ┌─────────────────────────────────────────────────────┐    │
+│  │ 📐 CUT LINES TEMPLATE                               │    │
+│  │                                                     │    │
+│  │  [SVG diagram showing all pieces with measurements] │    │
+│  │                                                     │    │
+│  │  ●●● CUT LINES    ●●● ½" SEAM ALLOWANCE             │    │
+│  │                                                     │    │
+│  │  [📥 DOWNLOAD SVG]                                  │    │
+│  └─────────────────────────────────────────────────────┘    │
+└─────────────────────────────────────────────────────────────┘
+```
+
+6.3 Measurement Inputs
+
+Field Default Min Max
+Front Width 10" 2" 24"
+Front Height 8" 2" 24"
+Side Depth 3.5" 1" 12"
+Bottom Depth 3.5" 1" 12"
+
+6.4 SVG Template Generation
+
+· Scale: 15 pixels per inch (for screen display)
+· Pieces Generated:
+  · Front panel (width × height)
+  · Back panel (width × height)
+  · Side panel (depth × height) with "cut 2" label
+  · Bottom panel (width × depth)
+· Seam Allowance: ½" added to top of all main panels (brown dashed line)
+· Line Conventions:
+  · Black solid: Cut lines
+  · Brown dashed: Seam allowance/fold line
+
+6.5 SVG Structure
+
+```xml
+<svg width="100%" height="400" viewBox="0 0 600 400">
+  <rect x="50" y="50" width="${fw*15}" height="${fh*15}" fill="none" stroke="black" stroke-width="2"/>
+  <text x="55" y="70" font-size="8">FRONT ${fw}"×${fh}"</text>
+  <!-- More pieces... -->
+  <rect x="50" y="35" width="${fw*15}" height="12" fill="none" stroke="#8B5A2B" stroke-width="1.5" stroke-dasharray="4 2"/>
+</svg>
+```
+
+6.6 Download Functionality
+
+· Click "Download SVG" triggers file download
+· Filename: "purse_template.svg"
+· Contains full SVG with all pieces
+
+6.7 Future Enhancements
+
+· Upload photo to detect measurements
+· Multiple angles for better detection
+· Glue flap placement
+· Score lines (red dashed)
+· Embossing patterns
+· Hardware placement guides
+
+---
+
+7. SECTION CONNECTIONS
+
+7.1 Complete Data Flow Diagram
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                              INSPIRATION BOARD                              │
+│  ┌─────────────────────────┐         ┌─────────────────────────┐           │
+│  │      WHITEBOARD         │ ──────→ │       FOLDERS           │           │
+│  │  (Drag from browser)    │  Drag   │  (Pink & Green, etc.)   │           │
+│  └─────────────────────────┘         └─────────────────────────┘           │
+│                                            │                               │
+│                                            │ Save for later                │
+│                                            ↓                               │
+│  ┌─────────────────────────────────────────────────────────────────────┐   │
+│  │                           STUDIO                                     │   │
+│  │  ┌─────────────────┐     ┌─────────────────┐     ┌─────────────┐    │   │
+│  │  │   TEMPLATES     │     │  GENERATE       │     │  MOCKUPS    │    │   │
+│  │  │ Standard 6+2+3  │ ──→ │  Click to       │ ──→ │ Preview     │    │   │
+│  │  │ Deluxe 12+4+6   │     │  create         │     │            │    │   │
+│  │  └─────────────────┘     └─────────────────┘     └─────────────┘    │   │
+│  └─────────────────────────────────────────────────────────────────────┘   │
+│                                            │                               │
+│                                            │ New collection                │
+│                                            ↓                               │
+│  ┌─────────────────────────────────────────────────────────────────────┐   │
+│  │                           GALLERY                                    │   │
+│  │  ┌─────────────────────────────────────────────────────────────┐    │   │
+│  │  │  [Card] [Card] [Card] [Card]                               │    │   │
+│  │  │  Each card shows: name, color dots, item count, tags       │    │   │
+│  │  └─────────────────────────────────────────────────────────────┘    │   │
+│  └─────────────────────────────────────────────────────────────────────┘   │
+│                                            │                               │
+│                                            │ Tap card                      │
+│                                            ↓                               │
+│  ┌─────────────────────────────────────────────────────────────────────┐   │
+│  │                         DETAIL VIEW (Future)                         │   │
+│  │  ┌─────────────────────────────────────────────────────────────┐    │   │
+│  │  │  Collection name | Color palette | Pattern background       │    │   │
+│  │  │  [STICKERS] [EPHEMERA] [PATTERN PAPERS] [FOIL LAYERS]       │    │   │
+│  │  │  [FILE CENTER] [MOCKUP GALLERY] [NOTES]                     │    │   │
+│  │  └─────────────────────────────────────────────────────────────┘    │   │
+│  └─────────────────────────────────────────────────────────────────────┘   │
+│                                            │                               │
+│                                            │ Foil design                   │
+│                                            ↓                               │
+│  ┌─────────────────────────────────────────────────────────────────────┐   │
+│  │                           FOIL STUDIO                               │   │
+│  │  ┌─────────────────────────┐  ┌─────────────────────────┐           │   │
+│  │  │ 🔥 HEAT FOIL            │  │ 🖨️ TONER FOIL           │           │   │
+│  │  │ ● Gold  ● Rose          │  │ ● Gold  ● Silver       │           │   │
+│  │  │ ● Silver ● Copper       │  │ ● Holo  ● Rainbow      │           │   │
+│  │  └─────────────────────────┘  └─────────────────────────┘           │   │
+│  │                    [GENERATE FOIL MASK] → Saves to collection        │   │
+│  └─────────────────────────────────────────────────────────────────────┘   │
+│                                            │                               │
+│                                            │ Template files                │
+│                                            ↓                               │
+│  ┌─────────────────────────────────────────────────────────────────────┐   │
+│  │                          PURSE MAKER                                │   │
+│  │  ┌─────────────────────────────────────────────────────────────┐    │   │
+│  │  │  Measurements → Generate SVG → Download                      │    │   │
+│  │  │  Template can be saved to collection as "3D Unzip Project"   │    │   │
+│  │  └─────────────────────────────────────────────────────────────┘    │   │
+│  └─────────────────────────────────────────────────────────────────────┘   │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+7.2 Connection Points
+
+From To Data Passed
+Inspiration Board Studio Image URLs for generation
+Studio Gallery New collection object
+Gallery Detail View Selected collection ID
+Foil Studio Gallery Foil mask data + collection association
+Purse Maker Gallery SVG template + collection association
+
+7.3 Data Persistence
+
+· All collections stored in localStorage under key galleryCollections
+· On app load, data is retrieved from localStorage
+· When collections change, localStorage is updated
+
+---
+
+8. EDIT MODE
+
+8.1 Purpose
+
+Allow users to customize the interface by removing elements and reordering sections.
+
+8.2 Activation
+
+· Tap "✎ EDIT MODE OFF" button in header
+· Toggles to "✎ EDIT MODE ON"
+· Button background changes to rose gold
+
+8.3 Behavior in Edit Mode
+
+Element Change
+Collection cards X appears on each card (not fully implemented)
+Sections X appears for deletion, drag handles appear
+Floating bar Appears at bottom with lock/save button
+Toast Shows "Edit Mode ON"
+
+8.4 Lock & Save
+
+· Tap floating bar button to exit Edit Mode
+· Saves current layout configuration
+
+---
+
+9. IPAD OPTIMIZATIONS
+
+9.1 Touch Targets
+
+· All buttons minimum 44px × 44px
+· Navigation tabs: 48px height minimum
+· Collection cards: 44px minimum tap area
+
+9.2 Touch Events
+
+· Supports both mouse and touch events
+· touchstart, touchmove, touchend for drag operations
+· preventDefault() to avoid page zoom during drag
+
+9.3 Viewport Settings
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+```
+
+9.4 Scrolling
+
+· overflow-y: auto for scrollable panels
+· -webkit-overflow-scrolling: touch for momentum scrolling
+
+---
+
+10. COLOR SCHEME CONNECTIONS
+
+10.1 Dynamic Color Application
+
+· Collection colors are extracted from the collection's palette
+· Color dots in gallery use actual collection colors
+· When a collection is opened, its colors become the theme for the detail page
+
+10.2 Color Palette Structure
+
+```javascript
+collection.colors = [
+  "#F5E3E1",  // Primary background
+  "#CFA18D",  // Secondary accent
+  "#C44B6A",  // Accent 1
+  "#6BBF8E",  // Accent 2
+  "#F5C842",  // Accent 3
+  "#5A463E"   // Dark accent
+]
+```
+
+10.3 Visual Anchors
+
+· Color dots provide visual memory anchors for dyslexia-friendly navigation
+· Consistent color usage across sections
+
+---
+
+11. TOAST NOTIFICATION SYSTEM
+
+11.1 Purpose
+
+Provide non-intrusive feedback for user actions.
+
+11.2 Appearance
+
+· Dark brown background (#5A463E)
+· White text
+· Rounded corners (40px)
+· Centered at bottom of screen
+· Auto-dismiss after 2 seconds
+
+11.3 Trigger Events
+
+Event Message
+Edit Mode toggle "Edit Mode ON" / "Edit Mode OFF"
+Generate collection "✨ Generating collection..." → "✅ Collection added to gallery"
+Select foil color "🔥 Gold foil selected"
+Generate foil mask "✨ Foil mask generated"
+Generate purse template "✅ Purse template generated"
+Any tap on placeholder "Feature coming soon"
+
+---
+
+12. ERROR STATES & HANDLING
+
+12.1 Empty States
+
+· Gallery: "No collections yet. Go to STUDIO and generate your first collection!"
+· Studio: Drop zone shows "Drop inspiration here"
+· Inspiration: Whiteboard shows "Drag & drop images here"
+
+12.2 Validation
+
+· Purse Maker measurements must be valid numbers
+· If invalid, toast shows "Please enter valid measurements"
+
+---
+
+13. FUTURE ENHANCEMENTS (Documented for Reference)
+
+13.1 Detail View
+
+· Left sidebar with all collections
+· Section boxes for each component type
+· File center with upload/download
+· Mockup gallery within detail view
+· Color palette click to theme the page
+· Pattern background customization
+
+13.2 File Browser
+
+· Visual grid of files (IMG_2044 style)
+· Detailed file grid with format tabs (IMG_2049 style)
+· Checkbox selection
+· Download All (ZIP)
+
+13.3 Full 3D Unzip
+
+· Upload multiple angles of purse
+· AI shape detection
+· Automatic measurement extraction
+· Glue flap placement
+· Score line generation
+· Complete construction worksheet
+
+13.4 Complete Foil Studio
+
+· Magic wand shape selection
+· Draw on pattern tool
+· Printer alignment system
+· Stencil export
+· Customer worksheet
+
+13.5 Project Section
+
+· Guided vs Blank Canvas workflow
+· Progress tracking
+· Link to collections
+
+---
+
+14. FILE STRUCTURE
+
+14.1 Complete HTML File Contains:
+
+· All CSS styles
+· All HTML structure
+· All JavaScript logic
+· No external dependencies except Google Fonts
+
+14.2 Data Storage
+
+· collections: Array of collection objects
+· savedLayouts: Array of saved inspiration collections
+· Stored in localStorage for persistence
+
+---
+
+15. KNOWN ISSUES
+
+Section Issue Status
+Studio Inspiration drop zone doesn't actually store images Placeholder
+Foil Color selection doesn't generate mask Placeholder
+Purse Maker Upload photo doesn't affect template Placeholder
+Detail View Not yet implemented Future
+File Browser Not yet implemented Future
+Edit Mode X removal not fully functional Partial
+
+---
+
+16. COMPLETE DATA FLOW SUMMARY
+
+```
+User opens app → Loads from localStorage → Shows Gallery
+        ↓
+User clicks STUDIO → Selects template → Clicks GENERATE
+        ↓
+Creates new collection object → Adds to collections array → Saves to localStorage
+        ↓
+Returns to Gallery → New card appears
+        ↓
+User clicks FOIL → Selects foil type/color → Clicks GENERATE FOIL MASK
+        ↓
+(Will save to selected collection's foil section)
+        ↓
+User clicks PURSE MAKER → Enters measurements → Clicks GENERATE
+        ↓
+Creates SVG template → Download available
+        ↓
+(SVG can be saved to collection as 3D project)
+```
+
+---
+
+This specification documents the complete Lundy Creative Studio Designer app as it currently exists, with all connections, interactions, and future enhancements clearly defined. 
